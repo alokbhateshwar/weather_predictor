@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Weather Predictor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --primary-color: #3b82f6;
+            --primary-dark: #2563eb;
+            --secondary-color: #6b7280;
+            --text-color: #1f2937;
+            --bg-light: #e2e8f0;
+            --card-bg: #ffffff;
+            --icon-sunny: #f59e0b;
+            --icon-rainy: #3b82f6;
+            --icon-error: #ef4444;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: var(--bg-light);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            transition: background 0.5s ease-in-out;
+        }
+        
+        body.sunny-bg {
+            background: linear-gradient(135deg, #fef08a, #fcd34d);
+        }
+
+        body.rainy-bg {
+            background: linear-gradient(135deg, #bfdbfe, #60a5fa);
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 1.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            max-width: 1000px;
+            width: 100%;
+            padding: 3rem;
+            animation: fadeIn 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .title {
+            font-weight: 700;
+            font-size: 2.25rem;
+            text-align: center;
+            color: var(--primary-dark);
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: var(--secondary-color);
+            margin-bottom: 2.5rem;
+            line-height: 1.6;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .input-grid {
+            display: grid;
+            gap: 1.5rem;
+            grid-template-columns: repeat(1, minmax(0, 1fr));
+        }
+
+        @media (min-width: 640px) {
+            .input-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+        @media (min-width: 1024px) {
+            .input-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        .input-group label {
+            display: block;
+            font-weight: 600;
+            color: var(--text-color);
+            margin-bottom: 0.5rem;
+        }
+
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 0.75rem;
+            background-color: #f9fafb;
+            transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+        }
+        .input-group input:focus, .input-group select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.2);
+        }
+
+        .btn-animated {
+            background: linear-gradient(90deg, #60a5fa 0%, #3b82f6 100%);
+            color: white;
+            position: relative;
+            overflow: hidden;
+            z-index: 1;
+        }
+        .btn-animated:before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            transition: left 0.8s ease;
+            z-index: -1;
+        }
+        .btn-animated:hover:before {
+            left: 100%;
+        }
+        .btn-animated:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .icon-lg {
+            font-size: 6rem;
+        }
+        .bounce {
+            animation: bounce 1.5s infinite;
+        }
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-20px); }
+            60% { transform: translateY(-10px); }
+        }
+
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-left-color: var(--primary-color);
+            border-radius: 50%;
+            width: 3rem;
+            height: 3rem;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen">
+
+    <div class="card" id="app-container">
+
+        <!-- Splash Screen / Home Page -->
+        <div id="home-page" class="text-center transition-opacity duration-500 ease-in-out">
+            <h1 class="title">AI Weather Predictor</h1>
+            <p class="subtitle">
+                This app uses a machine learning model to predict whether it will rain tomorrow. 
+                Based on historical weather data from various locations, the model analyzes today's conditions to give you an accurate forecast.
+            </p>
+            <p class="text-sm text-gray-400 mt-8">
+                Made by Alok Bhateshwar. This is not an actual data predictor and is not based on a real-world dataset.
+            </p>
+            <div class="flex justify-center mt-8">
+                <button id="start-button" class="btn-animated px-8 py-4 rounded-full font-semibold shadow-lg transition-all">
+                    Start Predicting
+                </button>
+            </div>
+        </div>
+
+        <!-- Prediction Form -->
+        <div id="form-page" class="hidden">
+            <h2 class="title text-2xl">Enter Weather Data</h2>
+            <form id="prediction-form" class="space-y-6">
+                <div class="input-grid">
+                    <!-- Date -->
+                    <div class="input-group">
+                        <label for="date">Date</label>
+                        <input type="date" id="date" name="date" required>
+                    </div>
+
+                    <!-- Location -->
+                    <div class="input-group">
+                        <label for="location">Location ID</label>
+                        <input type="number" id="location" name="location" placeholder="Enter ID (0-48)" required>
+                    </div>
+
+                    <!-- MinTemp -->
+                    <div class="input-group">
+                        <label for="mintemp">Min Temp (°C)</label>
+                        <input type="number" id="mintemp" name="mintemp" step="0.1" placeholder="e.g., 9.2" required>
+                    </div>
+
+                    <!-- MaxTemp -->
+                    <div class="input-group">
+                        <label for="maxtemp">Max Temp (°C)</label>
+                        <input type="number" id="maxtemp" name="maxtemp" step="0.1" placeholder="e.g., 22.8" required>
+                    </div>
+
+                    <!-- Rainfall -->
+                    <div class="input-group">
+                        <label for="rainfall">Rainfall (mm)</label>
+                        <input type="number" id="rainfall" name="rainfall" step="0.1" placeholder="e.g., 0.6" required>
+                    </div>
+
+                    <!-- Evaporation -->
+                    <div class="input-group">
+                        <label for="evaporation">Evaporation (mm)</label>
+                        <input type="number" id="evaporation" name="evaporation" step="0.1" placeholder="e.g., 3.8" required>
+                    </div>
+
+                    <!-- Sunshine -->
+                    <div class="input-group">
+                        <label for="sunshine">Sunshine (hours)</label>
+                        <input type="number" id="sunshine" name="sunshine" step="0.1" placeholder="e.g., 12.0" required>
+                    </div>
+
+                    <!-- Wind Gust Speed -->
+                    <div class="input-group">
+                        <label for="windgustspeed">Wind Gust Speed (km/h)</label>
+                        <input type="number" id="windgustspeed" name="windgustspeed" step="0.1" placeholder="e.g., 41.0" required>
+                    </div>
+
+                    <!-- Wind Speed 9am -->
+                    <div class="input-group">
+                        <label for="windspeed9am">Wind Speed 9am (km/h)</label>
+                        <input type="number" id="windspeed9am" name="windspeed9am" step="0.1" placeholder="e.g., 18.0" required>
+                    </div>
+
+                    <!-- Wind Speed 3pm -->
+                    <div class="input-group">
+                        <label for="windspeed3pm">Wind Speed 3pm (km/h)</label>
+                        <input type="number" id="windspeed3pm" name="windspeed3pm" step="0.1" placeholder="e.g., 20.0" required>
+                    </div>
+
+                    <!-- Humidity 9am -->
+                    <div class="input-group">
+                        <label for="humidity9am">Humidity 9am (%)</label>
+                        <input type="number" id="humidity9am" name="humidity9am" step="0.1" placeholder="e.g., 68.0" required>
+                    </div>
+
+                    <!-- Humidity 3pm -->
+                    <div class="input-group">
+                        <label for="humidity3pm">Humidity 3pm (%)</label>
+                        <input type="number" id="humidity3pm" name="humidity3pm" step="0.1" placeholder="e.g., 25.0" required>
+                    </div>
+
+                    <!-- Pressure 9am -->
+                    <div class="input-group">
+                        <label for="pressure9am">Pressure 9am (hPa)</label>
+                        <input type="number" id="pressure9am" name="pressure9am" step="0.1" placeholder="e.g., 1019.5" required>
+                    </div>
+
+                    <!-- Pressure 3pm -->
+                    <div class="input-group">
+                        <label for="pressure3pm">Pressure 3pm (hPa)</label>
+                        <input type="number" id="pressure3pm" name="pressure3pm" step="0.1" placeholder="e.g., 1015.6" required>
+                    </div>
+
+                    <!-- Temp 9am -->
+                    <div class="input-group">
+                        <label for="temp9am">Temperature 9am (°C)</label>
+                        <input type="number" id="temp9am" name="temp9am" step="0.1" placeholder="e.g., 17.5" required>
+                    </div>
+
+                    <!-- Temp 3pm -->
+                    <div class="input-group">
+                        <label for="temp3pm">Temperature 3pm (°C)</label>
+                        <input type="number" id="temp3pm" name="temp3pm" step="0.1" placeholder="e.g., 22.0" required>
+                    </div>
+
+                    <!-- Cloud 9am -->
+                    <div class="input-group">
+                        <label for="cloud9am">Cloud 9am (oktas)</label>
+                        <input type="number" id="cloud9am" name="cloud9am" step="0.1" placeholder="e.g., 7.0" required>
+                    </div>
+
+                    <!-- Cloud 3pm -->
+                    <div class="input-group">
+                        <label for="cloud3pm">Cloud 3pm (oktas)</label>
+                        <input type="number" id="cloud3pm" name="cloud3pm" step="0.1" placeholder="e.g., 2.0" required>
+                    </div>
+
+                    <!-- Wind Dir 9am -->
+                    <div class="input-group">
+                        <label for="winddir9am">Wind Direction 9am ID</label>
+                        <input type="number" id="winddir9am" name="winddir9am" placeholder="Enter Dir ID (0-15)" required>
+                    </div>
+
+                    <!-- Wind Dir 3pm -->
+                    <div class="input-group">
+                        <label for="winddir3pm">Wind Direction 3pm ID</label>
+                        <input type="number" id="winddir3pm" name="winddir3pm" placeholder="Enter Dir ID (0-15)" required>
+                    </div>
+
+                    <!-- Wind Gust Dir -->
+                    <div class="input-group">
+                        <label for="windgustdir">Wind Gust Direction ID</label>
+                        <input type="number" id="windgustdir" name="windgustdir" placeholder="Enter Dir ID (0-15)" required>
+                    </div>
+
+                    <!-- Rain Today -->
+                    <div class="input-group">
+                        <label for="raintoday">Did it rain today?</label>
+                        <select id="raintoday" name="raintoday" required>
+                            <option value="0">No (0)</option>
+                            <option value="1">Yes (1)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex justify-center mt-8">
+                    <button type="submit" class="btn-animated w-full sm:w-auto px-8 py-4 rounded-full font-semibold shadow-lg">
+                        Predict
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Result Page -->
+        <div id="result-page" class="hidden text-center transition-opacity duration-500 ease-in-out">
+            <div id="result-icon" class="icon-lg mx-auto mb-4 bounce"></div>
+            <h2 id="result-message" class="text-3xl font-bold mb-2"></h2>
+            <p id="result-text" class="text-gray-600 mb-8 max-w-sm mx-auto"></p>
+            <button id="go-back-button" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold px-8 py-4 rounded-full shadow-lg transition-all">
+                Go Back
+            </button>
+        </div>
+
+        <!-- Loading Indicator -->
+        <div id="loading-spinner" class="hidden flex flex-col items-center justify-center p-8">
+            <div class="spinner mb-4"></div>
+            <p class="text-lg font-semibold text-gray-700">Predicting...</p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const homePage = document.getElementById('home-page');
+            const formPage = document.getElementById('form-page');
+            const resultPage = document.getElementById('result-page');
+            const loadingSpinner = document.getElementById('loading-spinner');
+            const body = document.body;
+            const card = document.getElementById('app-container');
+
+            const startButton = document.getElementById('start-button');
+            const goBackButton = document.getElementById('go-back-button');
+            const predictionForm = document.getElementById('prediction-form');
+
+            const showPage = (page) => {
+                homePage.classList.add('hidden');
+                formPage.classList.add('hidden');
+                resultPage.classList.add('hidden');
+                loadingSpinner.classList.add('hidden');
+                page.classList.remove('hidden');
+                card.style.animation = 'none';
+                void card.offsetWidth;
+                card.style.animation = 'fadeIn 0.8s cubic-bezier(0.2, 0.8, 0.2, 1)';
+            };
+
+            startButton.addEventListener('click', () => {
+                showPage(formPage);
+            });
+
+            goBackButton.addEventListener('click', () => {
+                body.classList.remove('sunny-bg', 'rainy-bg');
+                showPage(formPage);
+            });
+
+            predictionForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                showPage(loadingSpinner);
+
+                const formData = new FormData(e.target);
+                const data = Object.fromEntries(formData.entries());
+
+                const date = new Date(data.date);
+                data.day = date.getDate();
+                data.month = date.getMonth() + 1;
+                delete data.date;
+
+                for (let key in data) {
+                    data[key] = parseFloat(data[key]);
+                }
+
+                try {
+                    const response = await fetch('/predict', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(data)
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    
+                    const resultMessage = document.getElementById('result-message');
+                    const resultText = document.getElementById('result-text');
+                    const resultIcon = document.getElementById('result-icon');
+
+                    if (result.result === 'sunny') {
+                        body.classList.add('sunny-bg');
+                        resultIcon.textContent = '☀️';
+                        resultMessage.textContent = "It will be a Sunny Day!";
+                        resultText.textContent = "Based on the data you provided, the model predicts no rain for tomorrow.";
+                    } else {
+                        body.classList.add('rainy-bg');
+                        resultIcon.textContent = '🌧️';
+                        resultMessage.textContent = "It will be a Rainy Day!";
+                        resultText.textContent = "Based on the data you provided, the model predicts rain for tomorrow.";
+                    }
+                    showPage(resultPage);
+
+                } catch (error) {
+                    console.error('Prediction failed:', error);
+                    const resultIcon = document.getElementById('result-icon');
+                    const resultMessage = document.getElementById('result-message');
+                    const resultText = document.getElementById('result-text');
+
+                    resultIcon.textContent = '⚠️';
+                    resultMessage.textContent = "Prediction Failed";
+                    resultText.textContent = "There was an error with the prediction. Please try again or check the server logs.";
+                    showPage(resultPage);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
